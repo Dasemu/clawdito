@@ -1,37 +1,38 @@
 # Clawdito ✻
 
-Dos widgets para Hyprland (GTK3 + gtk-layer-shell; las dependencias llegan vía `nix-shell`, no hace falta instalar nada):
+Two widgets for Hyprland (GTK3 + gtk-layer-shell). Dependencies come from `nix-shell`, so there is nothing to install:
 
-- **Clawdito** (`pet.py`): mascota ASCII (Clawd + pokémon) en la capa *overlay*. Es un chat con
-  `claude -p --model haiku` por debajo. Solo tiene búsqueda web y lectura de páginas (`WebSearch`, `WebFetch`): ni shell ni archivos. Arranca con `--safe-mode`, así que no carga CLAUDE.md, memoria, skills, plugins, hooks ni MCP.
-- **Uso** (`usage.py`): tarjeta en la capa de escritorio (debajo de las ventanas) con el uso de 5h y 7d de cada cuenta.
+- **Clawdito** (`pet.py`): an ASCII desktop pet (Clawd meets a Pokémon) on the *overlay* layer. It is a chat backed by
+  `claude -p --model haiku`. It only has web search and page fetching (`WebSearch`, `WebFetch`), with no shell or file access.
+  It runs with `--safe-mode`, so it loads no CLAUDE.md, memory, skills, plugins, hooks or MCP servers.
+- **Usage** (`usage.py`): a card on the desktop layer (below your windows) showing the 5-hour and 7-day usage of each account.
 
-## Uso
+## Usage
 
 ```
-./clawdito            # los dos widgets
+./clawdito            # both widgets
 ./clawdito pet | usage
-./clawdito toggle     # abre o cierra el chat (para un atajo de teclado)
+./clawdito toggle     # open or close the chat (for a keybind)
 ./clawdito stop
-./clawdito login "Cuenta 3"   # inicia sesión del CLI con esa cuenta (/login y luego /exit)
+./clawdito login "Account 3"  # log the CLI into that account (/login, then /exit)
 ```
 
-Clawdito: **arrastrar** lo mueve · **clic** abre el chat · **doble clic** activa el modo mini · **clic derecho** abre el menú
-(nueva conversación, elegir cuenta, salir). Con 5 min sin actividad se duerme.
+Clawdito: **drag** to move · **click** to open the chat · **double-click** for mini mode · **right-click** for the menu
+(new conversation, pick account, quit). It falls asleep after 5 minutes of inactivity.
 
-## Cuentas
+## Accounts
 
-Se configuran en `~/.config/clawdito/config.json`. Cada cuenta puede tener:
+Accounts live in `~/.config/clawdito/config.json`. Each account can have:
 
-- `config_dir`: un `CLAUDE_CONFIG_DIR` propio. Tras `clawdito login <nombre>` hay datos **en vivo**
-  (porcentaje y hora de reinicio vía `/api/oauth/usage`), y esa cuenta también puede usarse para el chat.
-- `desktop_profile`: si no hay login, se usa la última muestra que guarda Claude Desktop
-  (`plan-usage-history.json`). Esa muestra no trae la hora de reinicio y solo se actualiza con la app abierta.
+- `config_dir`: its own `CLAUDE_CONFIG_DIR`. After `clawdito login <name>` you get **live** data
+  (percentage and reset time from `/api/oauth/usage`), and the account can also be used for the chat.
+- `desktop_profile`: without a login, the widget uses the latest sample saved by Claude Desktop
+  (`plan-usage-history.json`). That sample has no reset time and only updates while the app is open.
 
-`chat_account: "auto"` elige la cuenta con sesión iniciada que tenga más margen en la ventana de 5h.
+`chat_account` sets the account the chat uses. With `"auto"`, it picks the logged-in account with the most headroom in the 5-hour window.
 
-## Hyprland (opcional, en hyprland.lua / home-manager)
+## Hyprland (optional, in hyprland.lua / home-manager)
 
-- Autoarranque: `<ruta>/clawdito`
-- Atajo: `<ruta>/clawdito toggle`
-- Namespaces de capa: `clawdito` y `clawdito-usage` (por si quieres añadir blur con layerrules).
+- Autostart: `<path>/clawdito`
+- Keybind: `<path>/clawdito toggle`
+- Layer namespaces: `clawdito` and `clawdito-usage` (handy for blur layerrules).
