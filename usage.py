@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Desktop widget (below windows) showing 5h / 7d usage of every Claude account."""
 import math
+import os
 import signal
+import socket
 import sys
 import threading
 import time
@@ -141,11 +143,35 @@ class UsageWidget(Gtk.Window):
         ebox.add(self.card)
 
         self.connect("destroy", Gtk.main_quit)
+        threading.Thread(target=self._watch_layers, daemon=True).start()
         self.build()
         self.show_all()
         self.refresh()
         GLib.timeout_add_seconds(max(60, self.cfg.get("usage_refresh_seconds", 300)), self.refresh)
         GLib.timeout_add_seconds(30, self._rebuild_tick)  # keep countdowns fresh
+
+    def _watch_layers(self):
+        """Hyprland stacks same-layer surfaces by creation order, so a wallpaper that opens later
+        (e.g. linux-wallpaperengine on the bottom layer) would cover us: remap on top when it does."""
+        sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+        if not sig:
+            return
+        path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"),
+                            "hypr", sig, ".socket2.sock")
+        while True:
+            try:
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                    sock.connect(path)
+                    for line in sock.makefile(encoding="utf-8", errors="replace"):
+                        if line.startswith("openlayer>>") and not line.startswith("openlayer>>clawdito"):
+                            GLib.timeout_add(500, self._raise)
+            except OSError:
+                time.sleep(5)
+
+    def _raise(self):
+        self.hide()
+        self.show_all()
+        return False
 
     def _rebuild_tick(self):
         self.build()
