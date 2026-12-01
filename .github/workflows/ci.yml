@@ -18,4 +18,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Byte-compile
-        run: python -m py_compile clawdito common.py pet.py usage.py
+        run: python -m py_compile common.py pet.py usage.py
+      - name: Check launcher syntax
+        run: bash -n clawdito
