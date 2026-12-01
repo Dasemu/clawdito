@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# clawdito [pet|usage|all|toggle|login <cuenta>|stop]
+set -euo pipefail
+DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+
+gui() {
+  exec nix-shell -I nixpkgs=flake:nixpkgs \
+    -p 'python3.withPackages(ps: [ ps.pygobject3 ])' gtk3 gtk-layer-shell gobject-introspection \
+    --run "GDK_BACKEND=wayland exec python3 '$DIR/$1'"
+}
+
+case "${1:-all}" in
+  pet)   gui pet.py ;;
+  usage) gui usage.py ;;
+  all)   "$0" pet & "$0" usage & wait ;;
+  toggle) pkill -USR1 -f "$DIR/pet.py" ;;
+  stop)  pkill -f "$DIR/pet.py" || true; pkill -f "$DIR/usage.py" || true ;;
+  login)
+    name="${2:?uso: clawdito login <nombre de cuenta del config>}"
+    cdir=$(python3 -c "import sys; sys.path.insert(0,'$DIR'); import common,os
+c=common.load_config(); a=[a for a in c['accounts'] if a['name']==sys.argv[1]]
+print(os.path.expanduser(a[0]['config_dir']) if a else '')" "$name")
+    [ -n "$cdir" ] || { echo "No hay cuenta '$name' en ~/.config/clawdito/config.json"; exit 1; }
+    claude=$(python3 -c "import sys; sys.path.insert(0,'$DIR'); import common; print(common.find_claude() or '')")
+    mkdir -p "$cdir"
+    echo "Inicia sesión con la cuenta '$name' (escribe /login si no te lo pide, luego /exit)."
+    env -u ANTHROPIC_BASE_URL -u CLAUDECODE CLAUDE_CONFIG_DIR="$cdir" "$claude"
+    ;;
+  *) echo "uso: clawdito [pet|usage|all|toggle|login <cuenta>|stop]"; exit 1 ;;
+esac
