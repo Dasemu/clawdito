@@ -269,7 +269,9 @@ class Pet(Gtk.Window):
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, int(self.my))
 
     def _screen_size(self):
-        mon = Gdk.Display.get_default().get_monitor(0)
+        display = Gdk.Display.get_default()
+        win = self.get_window()
+        mon = (display.get_monitor_at_window(win) if win else None) or display.get_monitor(0)
         g = mon.get_geometry()
         return g.width, g.height
 
